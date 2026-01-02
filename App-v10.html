@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Namma Kadai Groceries</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        /* Using a richer green that feels closer to local Indian retail themes */
+        .text-theme-primary { color: #059669; } /* emerald-600 */
+        .bg-theme-primary { background-color: #059669; }
+        .border-theme-primary { border-color: #059669; }
+        .focus-ring-theme-primary:focus { --tw-ring-color: #059669; }
+        
+        .product-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Header / Top Bar (Fixed) -->
+    <header class="sticky top-0 z-10 bg-white shadow-md">
+        <div class="max-w-4xl mx-auto p-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <!-- Navigation Buttons -->
+                <button id="back-button" onclick="toggleView('product')" class="hidden text-gray-600 hover:text-gray-800 transition duration-150 p-2 rounded-full mr-2" aria-label="Go Back">
+                    <i class="fa-solid fa-arrow-left text-xl"></i>
+                </button>
+                <i class="fa-solid fa-seedling text-theme-primary text-2xl"></i>
+                <h1 id="header-title" class="text-2xl font-bold text-gray-800">Namma Kadai</h1>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- Admin Access Button -->
+                <button id="admin-toggle-button" onclick="toggleAdminPanel()" class="text-sm font-semibold text-gray-600 hover:text-theme-primary transition duration-150 py-1 px-3 border border-gray-300 rounded-full hidden-in-cart-view">
+                    Admin Access
+                </button>
+
+                <!-- Cart Icon -->
+                <div class="relative">
+                    <i class="fa-solid fa-cart-shopping text-xl text-theme-primary cursor-pointer" onclick="toggleView('cart')"></i>
+                    <span id="cart-counter" class="absolute -top-3 -right-3 bg-red-600 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area Wrapper -->
+    <main class="max-w-4xl mx-auto p-4">
+
+        <!-- PRODUCT LIST VIEW -->
+        <div id="product-view">
+            <!-- Search and Filter Bar -->
+            <div class="mb-6 space-y-4 md:flex md:space-y-0 md:space-x-4">
+                <input type="text" id="search-input" placeholder="Search for rice, spices, tiffin items..."
+                       class="w-full p-3 border border-gray-300 rounded-xl focus:ring-theme-primary focus:border-theme-primary shadow-sm transition duration-150"
+                       oninput="filterProducts()">
+                <select id="category-filter"
+                        class="p-3 border border-gray-300 rounded-xl shadow-sm bg-white md:w-1/3 transition duration-150"
+                        onchange="filterProducts()">
+                    <option value="All">அனைத்தும் (All)</option>
+                    <option value="Rice & Grains">அரிசி & தானியங்கள் (Rice & Grains)</option>
+                    <option value="Spices & Masala">மசாலா & தூள் (Spices & Masala)</option>
+                    <option value="Fresh Produce">பழங்கள் & காய்கறிகள் (Fresh Produce)</option>
+                    <option value="Tiffin Items">டிபன் பொருள்கள் (Tiffin Items)</option>
+                    <option value="Groceries">மளிகை பொருள்கள் (Groceries)</option>
+                    <option value="Snacks & Confectionery">தின்பண்டங்கள் & இனிப்புகள் (Snacks & Confectionery)</option>
+                    <option value="Cleaning & Care">சுத்தம் & பராமரிப்பு (Cleaning & Care)</option>
+                    <option value="Tobacco">புகையிலை பொருள்கள் (Tobacco)</option>
+                </select>
+            </div>
+            
+            <!-- Welcome Message / Promotions (Localized) -->
+            <div class="bg-yellow-50 border-l-4 border-amber-500 text-amber-800 p-4 mb-6 rounded-lg shadow-md">
+                <p class="font-semibold">வணக்கம்! (Vanakkam!)</p>
+                <p class="text-sm">Get $100 off on first order! Enjoy fresh farm produce and authentic masalas. Happy shopping!</p>
+            </div>
+
+            <!-- Product Grid -->
+            <section id="product-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6"></section>
+        </div>
+
+        <!-- CART VIEW (Hidden by default) -->
+        <div id="cart-view" class="hidden">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b pb-2">Shopping Cart (வண்டி)</h2>
+            
+            <!-- Cart Items List -->
+            <div id="cart-view-content" class="space-y-4 mb-6">
+                <!-- Cart items will be rendered here -->
+            </div>
+
+            <!-- Cart Summary and Checkout -->
+            <div class="sticky bottom-0 bg-white p-4 rounded-xl shadow-2xl border-t border-gray-100">
+                <div class="flex justify-between items-center text-xl font-semibold mb-4">
+                    <span>Total (மொத்தம்):</span>
+                    <span id="cart-total" class="text-red-600">₹0.00</span>
+                </div>
+                <!-- UPDATED BUTTON FOR WHATSAPP SHARING -->
+                <button onclick="sendCartToWhatsApp()" class="w-full bg-theme-primary hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition duration-150 flex items-center justify-center space-x-2">
+                    <i class="fa-brands fa-whatsapp text-xl"></i>
+                    <span>Order via WhatsApp (9025727973)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ADMIN DASHBOARD VIEW (Hidden by default) -->
+        <div id="admin-view" class="hidden">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b pb-2">Admin Dashboard</h2>
+            
+            <!-- Add/Edit Product Form -->
+            <div class="bg-white p-6 rounded-xl shadow-lg mb-6">
+                <h3 id="form-title" class="text-xl font-semibold mb-4 text-theme-primary">Add New Product</h3>
+                <form id="product-form">
+                    <input type="hidden" id="product-id">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" id="product-name" placeholder="Product Name (e.g., Idli Rice)" required
+                               class="p-3 border border-gray-300 rounded-lg focus-ring-theme-primary focus:border-theme-primary">
+                        <input type="number" id="product-price" placeholder="Price (₹)" step="0.01" required
+                               class="p-3 border border-gray-300 rounded-lg focus-ring-theme-primary focus:border-theme-primary">
+                        <input type="text" id="product-unit" placeholder="Unit (e.g., 1 kg, 500 g)" required
+                               class="p-3 border border-gray-300 rounded-lg focus-ring-theme-primary focus:border-theme-primary">
+                        <select id="product-category" required
+                                class="p-3 border border-gray-300 rounded-lg focus-ring-theme-primary focus:border-theme-primary bg-white">
+                            <option value="">Select Category</option>
+                            <option value="Rice & Grains">Rice & Grains</option>
+                            <option value="Spices & Masala">Spices & Masala</option>
+                            <option value="Fresh Produce">Fresh Produce</option>
+                            <option value="Tiffin Items">Tiffin Items</option>
+                            <option value="Groceries">Groceries</option>
+                            <option value="Snacks & Confectionery">Snacks & Confectionery</option>
+                            <option value="Cleaning & Care">Cleaning & Care</option>
+                            <option value="Tobacco">Tobacco</option>
+                        </select>
+                        <input type="text" id="product-imageurl" placeholder="Image URL (Placeholder)" required
+                               class="p-3 border border-gray-300 rounded-lg focus-ring-theme-primary focus:border-theme-primary col-span-1 md:col-span-2">
+                    </div>
+
+                    <button type="submit" class="mt-4 w-full bg-theme-primary hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition duration-150">
+                        <span id="form-submit-text">Add Product</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Current Products List -->
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h3 class="text-xl font-semibold mb-4 text-gray-800">Current Stock</h3>
+                <div id="admin-product-list" class="space-y-3">
+                    <!-- Products will be listed here -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Admin Login Modal -->
+        <div id="admin-login-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+            <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm m-4">
+                <h3 class="text-2xl font-bold mb-6 text-theme-primary text-center">Admin Login</h3>
+                <div class="text-center text-sm text-gray-500 mb-4 p-2 border border-dashed border-gray-300 rounded-lg">
+                    <p>Use: **admin** / **admin123** for prototype access.</p>
+                </div>
+                <form id="login-form" onsubmit="handleAdminLogin(event)">
+                    <input type="text" id="admin-username" placeholder="Username" required 
+                           class="w-full p-3 mb-4 border border-gray-300 rounded-lg focus-ring-theme-primary focus:border-theme-primary">
+                    <input type="password" id="admin-password" placeholder="Password" required 
+                           class="w-full p-3 mb-6 border border-gray-300 rounded-lg focus-ring-theme-primary focus:border-theme-primary">
+                    <p id="login-error" class="text-red-500 text-sm mb-4 hidden"></p>
+                    <button type="submit" class="w-full bg-theme-primary hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition duration-150">
+                        Login
+                    </button>
+                    <button type="button" onclick="toggleAdminLogin(false)" class="w-full mt-2 text-gray-600 hover:text-gray-800 py-2 transition duration-150">
+                        Cancel
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Message Box (Instead of Alert) -->
+        <div id="message-box" class="fixed bottom-4 right-4 bg-gray-800 text-white p-3 rounded-xl shadow-lg opacity-0 transition-opacity duration-300 pointer-events-none">
+            Item added to cart!
+        </div>
+
+    </main>
+
+    <!-- Firebase Initialization and Script Block -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Setup (Required for canvas environment)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        let db, auth;
+        let userId = 'anonymous'; 
+
+        // Initialize Firebase and Auth
+        try {
+            if (Object.keys(firebaseConfig).length > 0) {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('Debug');
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken)
+                        .then((userCredential) => {
+                            userId = userCredential.user.uid;
+                            console.log("Firebase signed in with custom token. User ID:", userId);
+                        })
+                        .catch((error) => {
+                            console.error("Custom token sign-in failed. Falling back to anonymous.", error);
+                            return signInAnonymously(auth);
+                        });
+                } else {
+                    await signInAnonymously(auth)
+                        .then((userCredential) => {
+                            userId = userCredential.user.uid;
+                            console.log("Firebase signed in anonymously. User ID:", userId);
+                        })
+                        .catch((error) => {
+                            console.error("Anonymous sign-in failed:", error);
+                        });
+                }
+            } else {
+                console.warn("Firebase config not available. Running in local mock mode.");
+                // Mock auth object for consistency
+                auth = { currentUser: { uid: 'mock-admin' } }; 
+            }
+        } catch (e) {
+            console.error("Firebase initialization error:", e);
+        }
+
+        // Global functions (needed to be accessible from non-module scope)
+        window.db = db;
+        window.auth = auth;
+        window.userId = userId;
+    </script>
+    
+    <script>
+        // Global Variables
+        const apiKey = ""; 
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+        
+        let currentPage = 'product'; // State to track the current view
+        let isAdminLoggedIn = false; // Admin state
+
+        // --- SHOP WHATSAPP NUMBER (Added the requested number here) ---
+        const shopWhatsAppNumber = "919025727973"; 
+        
+        // --- UPDATED MOCK PRODUCT DATA WITH ALL BILL ITEMS (CONSOLIDATED) ---
+        let products = [
+            // --- RICE & GRAINS (அரிசி & தானியங்கள்) ---
+            { id: 101, name: "Ponni Rice (பொன்னி அரிசி)", price: 650.00, unit: "5 kg", category: "Rice & Grains", imageUrl: "https://placehold.co/150x150/F0F8FF/333333?text=Ponni+Rice" },
+            { id: 107, name: "Moong Dal (பாசிபருப்பு)", price: 150.00, unit: "1 kg", category: "Rice & Grains", imageUrl: "https://placehold.co/150x150/FFD700/333333?text=Moong+Dal" },
+            { id: 111, name: "Kannan Urad Dal (கண்ணன் உளுந்து)", price: 80.00, unit: "500 g", category: "Rice & Grains", imageUrl: "https://placehold.co/150x150/E6E6FA/333333?text=Urad+Dal" },
+            { id: 201, name: "Idli Rice (இட்லி அரிசி)", price: 55.00, unit: "1 kg", category: "Rice & Grains", imageUrl: "https://placehold.co/150x150/F5F5DC/333333?text=Idli+Rice" },
+            
+            // --- SPICES & MASALA (மசாலா & தூள்) ---
+            { id: 102, name: "Sambar Powder (சாம்பார் பொடி)", price: 85.00, unit: "200 g", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/E9967A/ffffff?text=Sambar" },
+            { id: 113, name: "Mutton Masala (மட்டன் மசாலா)", price: 180.00, unit: "200 g", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/A52A2A/ffffff?text=Mutton+Masala" },
+            { id: 114, name: "Chili Powder (மிளகாய் தூள்)", price: 120.00, unit: "200 g", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/DC143C/ffffff?text=Chili+Powder" },
+            { id: 115, name: "Biryani Masala (பிரியாணி மசாலா)", price: 150.00, unit: "200 g", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/800000/ffffff?text=Biryani+Masala" },
+            { id: 202, name: "Super Garam Masala (சூப்பர்)", price: 10.00, unit: "Sachet", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/696969/ffffff?text=Garam+Sachet" },
+            { id: 203, name: "Kulambu Chilli Powder (குழம்பு மிளகாய்)", price: 10.00, unit: "Sachet", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/8B0000/ffffff?text=Kulambu" },
+            { id: 204, name: "Chilli Chicken 65 Powder", price: 10.00, unit: "Sachet", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/FF4500/ffffff?text=Chilli+65" },
+            { id: 205, name: "Curry Powder (கறி பொடி)", price: 10.00, unit: "Sachet", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/2E8B57/ffffff?text=Curry+Sachet" },
+            { id: 206, name: "Egg Kuruma Masala (முட்டை குருமா)", price: 10.00, unit: "Sachet", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/F0E68C/333333?text=Egg+Kuruma" },
+            { id: 207, name: "Pepper Powder (மிளகு பொடி)", price: 10.00, unit: "Sachet", category: "Spices & Masala", imageUrl: "https://placehold.co/150x150/000000/ffffff?text=Pepper+Sachet" },
+
+            // --- TIFFIN ITEMS (டிபன் பொருள்கள்) ---
+            { id: 103, name: "Idli/Dosa Batter", price: 80.00, unit: "1 kg", category: "Tiffin Items", imageUrl: "https://placehold.co/150x150/ADD8E6/333333?text=Batter" },
+            { id: 118, name: "Anil Seviya (சேமியா)", price: 55.00, unit: "175 g", category: "Tiffin Items", imageUrl: "https://placehold.co/150x150/B0C4DE/333333?text=Seviya" },
+            { id: 108, name: "Appalam (Papad)", price: 40.00, unit: "Pack", category: "Tiffin Items", imageUrl: "https://placehold.co/150x150/F5F5DC/333333?text=Appalam" },
+
+            // --- GROCERIES (மளிகை பொருள்கள்) ---
+            { id: 109, name: "Premium Refined Oil (பிரியம் எண்ணெய்)", price: 75.00, unit: "500 ml", category: "Groceries", imageUrl: "https://placehold.co/150x150/87CEEB/333333?text=Refined+Oil" },
+            { id: 122, name: "Milk (பால்)", price: 60.00, unit: "1 Litre", category: "Groceries", imageUrl: "https://placehold.co/150x150/FFFFFF/333333?text=Milk" },
+            { id: 120, name: "Chocolate Powder", price: 190.00, unit: "100 g", category: "Groceries", imageUrl: "https://placehold.co/150x150/D2B48C/333333?text=Cocoa+Powder" },
+            { id: 208, name: "Bru Coffee Packet (ப்ரூ காபி)", price: 5.00, unit: "Sachet", category: "Groceries", imageUrl: "https://placehold.co/150x150/6F4E37/ffffff?text=Bru+Coffee" },
+            
+            // --- SNACKS & CONFECTIONERY (தின்பண்டங்கள்) ---
+            { id: 209, name: "Yippee Noodles (யிப்பி நூடில்ஸ்)", price: 15.00, unit: "Pack", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/FFA07A/333333?text=Yippee" },
+            { id: 210, name: "HAPPY HAPPY Biscuits", price: 10.00, unit: "Pack", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/F5DEB3/333333?text=Happy+Happy" },
+            { id: 211, name: "OREO Biscuits", price: 10.00, unit: "Pack", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/DCDCDC/333333?text=Oreo" },
+            { id: 125, name: "Marie Gold Biscuits", price: 10.00, unit: "Pack", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/F0E68C/333333?text=Marie+Gold" },
+            { id: 126, name: "Milk Biscuits", price: 10.00, unit: "Pack", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/F8F8FF/333333?text=Milk+Biscuit" },
+            { id: 212, name: "Rusk (ரஸ்க்)", price: 10.00, unit: "Pack", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/F5F5DC/333333?text=Rusk" },
+            { id: 129, name: "Boots Garland (பூட்ஸ் சரம்)", price: 5.00, unit: "String", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/BDB76B/333333?text=Boots" },
+            { id: 213, name: "50-50 Biscuits", price: 5.00, unit: "Pack", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/FAFAD2/333333?text=50+50" },
+            { id: 214, name: "Bourbon Biscuits (பவுர்பன்)", price: 10.00, unit: "Pack", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/A0522D/ffffff?text=Bourbon" },
+            { id: 215, name: "Parle-G Biscuits (பார்லே-ஜி 50g)", price: 10.00, unit: "50 g", category: "Snacks & Confectionery", imageUrl: "https://placehold.co/150x150/E9967A/ffffff?text=Parle+G" },
+
+            // --- CLEANING & PERSONAL CARE (சுத்தம் & பராமரிப்பு) ---
+            { id: 131, name: "Surf Vicked Detergent (சர்ப் விக்ட்)", price: 10.00, unit: "Small Pack", category: "Cleaning & Care", imageUrl: "https://placehold.co/150x150/00BFFF/ffffff?text=Surf+Detergent" },
+            { id: 216, name: "Surf Excel Powder (250g)", price: 34.00, unit: "250 g", category: "Cleaning & Care", imageUrl: "https://placehold.co/150x150/4682B4/ffffff?text=Surf+Powder" },
+            { id: 132, name: "Surf Excel Soap Bar", price: 20.00, unit: "1 Bar", category: "Cleaning & Care", imageUrl: "https://placehold.co/150x150/4682B4/ffffff?text=Surf+Excel" },
+            { id: 134, name: "Rin Soap Bar (ரினு சோப்)", price: 10.00, unit: "1 Bar", category: "Cleaning & Care", imageUrl: "https://placehold.co/150x150/FF6347/ffffff?text=Rin+Soap" },
+            { id: 135, name: "Vim Dishwash Bar (விம் பார்)", price: 5.00, unit: "1 Bar", category: "Cleaning & Care", imageUrl: "https://placehold.co/150x150/3CB371/ffffff?text=Vim+Bar" },
+            { id: 138, name: "Santoor Soap (சந்தூர் சோப்)", price: 45.00, unit: "1 Piece", category: "Cleaning & Care", imageUrl: "https://placehold.co/150x150/FFD700/333333?text=Santoor" },
+            { id: 139, name: "Close-Up Toothpaste (சிறு பாக்கு)", price: 10.00, unit: "Small Tube", category: "Cleaning & Care", imageUrl: "https://placehold.co/150x150/CD5C5C/ffffff?text=Close+Up" },
+            { id: 217, name: "Dabur Red Toothpaste (டபர் ரெட்)", price: 10.00, unit: "Small Tube", category: "Cleaning & Care", imageUrl: "https://placehold.co/150x150/800000/ffffff?text=Dabur+Red" },
+            { id: 218, name: "Colgate Salt Toothpaste (கோல்கேட் உப்பு)", price: 10.00, unit: "Small Tube", category: "Cleaning & Care", imageUrl: "https://placehold.co/150x150/ADD8E6/333333?text=Colgate+Salt" },
+
+            // --- TOBACCO (புகையிலை பொருள்கள்) ---
+            { id: 146, name: "Gold Flake Mini Cigarette", price: 6.00, unit: "Mini Pack", category: "Tobacco", imageUrl: "https://placehold.co/150x150/DAA520/696969?text=Gold+Mini" },
+            { id: 141, name: "TOTOL Cigarette", price: 15.00, unit: "1 Pack", category: "Tobacco", imageUrl: "https://placehold.co/150x150/A9A9A9/ffffff?text=Cigarette" },
+            { id: 142, name: "WAVE Cigarettes", price: 15.00, unit: "1 Pack", category: "Tobacco", imageUrl: "https://placehold.co/150x150/A9A9A9/ffffff?text=WAVE" },
+            { id: 143, name: "Scissors Filter Cigarette", price: 18.00, unit: "1 Pack", category: "Tobacco", imageUrl: "https://placehold.co/150x150/A9A9A9/ffffff?text=Scissors" },
+            { id: 145, name: "Gold FLAKE Cigarette", price: 18.00, unit: "1 Pack", category: "Tobacco", imageUrl: "https://placehold.co/150x150/DAA520/333333?text=Gold+Flake" },
+            { id: 147, name: "Black Sigaram (கருப்பு சிகரம்)", price: 16.00, unit: "1 Pack", category: "Tobacco", imageUrl: "https://placehold.co/150x150/000000/ffffff?text=Sigaram" },
+
+            // --- FRESH PRODUCE (பழங்கள் & காய்கறிகள்) ---
+            { id: 104, name: "Country Tomato", price: 45.00, unit: "1 kg", category: "Fresh Produce", imageUrl: "https://placehold.co/150x150/FF6347/ffffff?text=Tomato" },
+            { id: 106, name: "Drumstick (Murungai)", price: 55.00, unit: "500 g", category: "Fresh Produce", imageUrl: "https://placehold.co/150x150/3CB371/ffffff?text=Drumstick" },
+        ];
+        let cart = [];
+
+
+        // --- VIEW MANAGEMENT ---
+
+        /**
+         * Toggles between the Product View, Cart View, and Admin View.
+         * @param {string} view - 'product', 'cart', or 'admin'.
+         */
+        function toggleView(view) {
+            const productView = document.getElementById('product-view');
+            const cartView = document.getElementById('cart-view');
+            const adminView = document.getElementById('admin-view');
+            const backButton = document.getElementById('back-button');
+            const headerTitle = document.getElementById('header-title');
+
+            [productView, cartView, adminView].forEach(v => v.classList.add('hidden'));
+            
+            // Show appropriate view and update header
+            if (view === 'cart') {
+                cartView.classList.remove('hidden');
+                backButton.classList.remove('hidden');
+                headerTitle.textContent = 'Shopping Cart';
+                renderCart(); 
+                currentPage = 'cart';
+            } else if (view === 'admin' && isAdminLoggedIn) {
+                adminView.classList.remove('hidden');
+                backButton.classList.remove('hidden');
+                headerTitle.textContent = 'Admin Dashboard';
+                renderAdminDashboard();
+                currentPage = 'admin';
+            } else {
+                productView.classList.remove('hidden');
+                backButton.classList.add('hidden');
+                headerTitle.textContent = 'Namma Kadai';
+                filterProducts(); 
+                currentPage = 'product';
+            }
+        }
+        
+        // --- ADMIN LOGIN & AUTH MOCK ---
+
+        function toggleAdminLogin(show) {
+            document.getElementById('admin-login-modal').classList.toggle('hidden', !show);
+            document.getElementById('login-error').classList.add('hidden');
+            // Reset form
+            document.getElementById('admin-username').value = '';
+            document.getElementById('admin-password').value = '';
+        }
+
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            const username = document.getElementById('admin-username').value;
+            const password = document.getElementById('admin-password').value;
+            const errorElement = document.getElementById('login-error');
+
+            // Mock Admin Credentials
+            if (username === 'admin' && password === 'admin123') {
+                isAdminLoggedIn = true;
+                toggleAdminLogin(false); // Hide modal
+                toggleView('admin');    // Show dashboard
+                showTemporaryMessage('Admin Logged In successfully!', 'bg-green-600');
+            } else {
+                errorElement.textContent = 'Invalid username or password.';
+                errorElement.classList.remove('hidden');
+            }
+        }
+
+        function toggleAdminPanel() {
+            if (isAdminLoggedIn) {
+                // If logged in, toggle to the admin view (or back to products)
+                toggleView(currentPage === 'admin' ? 'product' : 'admin');
+            } else {
+                // If not logged in, show the login modal
+                toggleAdminLogin(true);
+            }
+        }
+
+
+        // --- ADMIN DASHBOARD CRUD LOGIC ---
+        
+        /**
+         * Renders the product list in the Admin Dashboard.
+         */
+        function renderAdminDashboard() {
+            const listContainer = document.getElementById('admin-product-list');
+            listContainer.innerHTML = ''; 
+
+            products.forEach(product => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg border';
+                itemDiv.innerHTML = `
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-gray-800 truncate">${product.name}</p>
+                        <p class="text-sm text-gray-500">₹${product.price.toFixed(2)} | ${product.unit} | ${product.category}</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="editProduct(${product.id})" class="text-blue-500 hover:text-blue-700 p-1 rounded-full bg-blue-100 transition duration-150" title="Edit">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteProduct(${product.id})" class="text-red-500 hover:text-red-700 p-1 rounded-full bg-red-100 transition duration-150" title="Delete">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                `;
+                listContainer.appendChild(itemDiv);
+            });
+        }
+
+        /**
+         * Pre-fills the form for editing an existing product.
+         */
+        function editProduct(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            document.getElementById('form-title').textContent = `Edit Product: ${product.name}`;
+            document.getElementById('form-submit-text').textContent = 'Update Product';
+            document.getElementById('product-id').value = product.id;
+            document.getElementById('product-name').value = product.name;
+            document.getElementById('product-price').value = product.price;
+            document.getElementById('product-unit').value = product.unit;
+            document.getElementById('product-category').value = product.category;
+            document.getElementById('product-imageurl').value = product.imageUrl;
+            
+            // Scroll to the top of the form
+            document.getElementById('admin-view').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * Handles form submission for adding or editing a product.
+         */
+        document.getElementById('product-form').onsubmit = function(event) {
+            event.preventDefault();
+            saveProduct();
+        };
+
+        function saveProduct() {
+            const id = document.getElementById('product-id').value ? parseInt(document.getElementById('product-id').value) : null;
+            const name = document.getElementById('product-name').value;
+            const price = parseFloat(document.getElementById('product-price').value);
+            const unit = document.getElementById('product-unit').value;
+            const category = document.getElementById('product-category').value;
+            const imageUrl = document.getElementById('product-imageurl').value;
+
+            const newProduct = {
+                name,
+                price,
+                unit,
+                category,
+                imageUrl,
+            };
+
+            if (id) {
+                // Update existing product
+                const index = products.findIndex(p => p.id === id);
+                if (index !== -1) {
+                    products[index] = { ...products[index], ...newProduct };
+                    showTemporaryMessage(`Product ${name} updated!`, 'bg-blue-600');
+                }
+            } else {
+                // Add new product
+                newProduct.id = Date.now(); // Simple unique ID generation
+                products.push(newProduct);
+                showTemporaryMessage(`New product ${name} added!`, 'bg-green-600');
+            }
+
+            // Reset form and re-render
+            document.getElementById('product-form').reset();
+            document.getElementById('product-id').value = '';
+            document.getElementById('form-title').textContent = 'Add New Product';
+            document.getElementById('form-submit-text').textContent = 'Add Product';
+            renderAdminDashboard();
+            filterProducts(); // Refresh the main product view immediately
+        }
+
+        /**
+         * Deletes a product from the list.
+         */
+        function deleteProduct(productId) {
+            const product = products.find(p => p.id === productId);
+            // Replace confirm() with custom modal logic
+            if (!confirm(`Are you sure you want to delete ${product.name}?`)) return;
+
+            products = products.filter(p => p.id !== productId);
+            showTemporaryMessage(`Product ${product.name} deleted!`, 'bg-red-600');
+            renderAdminDashboard();
+            filterProducts(); // Refresh the main product view
+        }
+
+
+        // --- CART & PRODUCT LIST LOGIC (UNCHANGED) ---
+
+        /**
+         * Renders the list of products to the DOM. (Called only in Product View)
+         * @param {Array} productArray - The array of products to display.
+         */
+        function renderProducts(productArray) {
+            const productList = document.getElementById('product-list');
+            productList.innerHTML = ''; 
+
+            if (productArray.length === 0) {
+                productList.innerHTML = '<p class="col-span-full text-center text-gray-500 p-8">No products found matching your search criteria.</p>';
+                return;
+            }
+
+            productArray.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card bg-white p-3 sm:p-4 rounded-xl shadow-lg flex flex-col justify-between overflow-hidden cursor-pointer';
+                card.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <img src="${product.imageUrl}" alt="${product.name}" class="w-24 h-24 sm:w-32 sm:h-32 object-cover rounded-lg mb-3 border border-gray-100">
+                        <h3 class="text-sm sm:text-base font-semibold text-gray-800 text-center">${product.name}</h3>
+                        <p class="text-xs text-gray-500 mb-2">${product.unit}</p>
+                    </div>
+                    <div class="mt-auto pt-2">
+                        <!-- Displaying price in Indian Rupees (₹) -->
+                        <p class="text-lg font-bold text-theme-primary text-center mb-2">₹${product.price.toFixed(2)}</p>
+                        <button onclick="addToCart(${product.id})" class="w-full bg-theme-primary hover:bg-emerald-700 text-white font-semibold py-2 px-3 rounded-lg text-sm transition duration-150 flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                            <span class="hidden sm:inline">சேர்க்க (Add)</span>
+                        </button>
+                    </div>
+                `;
+                productList.appendChild(card);
+            });
+        }
+
+        /**
+         * Renders the cart contents and calculates the total. (Called only in Cart View)
+         * @returns {number} The calculated total price.
+         */
+        function renderCart() {
+            const cartView = document.getElementById('cart-view-content');
+            const cartTotalElement = document.getElementById('cart-total');
+            
+            if (cart.length === 0) {
+                cartView.innerHTML = '<div class="text-center py-12 text-gray-500"><i class="fa-solid fa-box-open text-4xl mb-4"></i><p class="text-xl font-semibold">உங்கள் வண்டி காலியாக உள்ளது. (Your cart is empty.)</p><button onclick="toggleView(\'product\')" class="mt-4 bg-theme-primary hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl transition duration-150">Shop Now</button></div>';
+                cartTotalElement.textContent = '₹0.00';
+                return 0;
+            }
+
+            let total = 0;
+            let html = '';
+
+            cart.forEach(item => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+
+                html += `
+                    <div class="flex items-center justify-between p-4 border-b border-gray-200 bg-white rounded-xl mb-3 shadow-sm">
+                        <div class="flex items-center space-x-4 flex-1 min-w-0">
+                            <img src="${item.imageUrl}" alt="${item.name}" class="w-16 h-16 object-cover rounded-lg flex-shrink-0">
+                            <div class="truncate">
+                                <h4 class="font-semibold text-gray-800 truncate">${item.name}</h4>
+                                <p class="text-sm text-gray-500">₹${item.price.toFixed(2)} / ${item.unit}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
+                            <!-- Quantity Control -->
+                            <div class="flex items-center border border-gray-300 rounded-lg overflow-hidden">
+                                <button onclick="decreaseQuantity(${item.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-base sm:text-lg rounded-l-lg">-</button>
+                                <span class="w-8 h-7 sm:h-8 flex items-center justify-center text-sm font-medium">${item.quantity}</span>
+                                <button onclick="increaseQuantity(${item.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-base sm:text-lg rounded-r-lg">+</button>
+                            </div>
+
+                            <!-- Item Total & Remove -->
+                            <p class="font-bold text-gray-800 w-16 text-right hidden md:block">₹${itemTotal.toFixed(2)}</p>
+                            <button onclick="removeItem(${item.id})" class="text-red-500 hover:text-red-700 p-1 sm:p-2 rounded-full transition duration-150" aria-label="Remove item">
+                                <i class="fa-solid fa-trash-can text-sm sm:text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            cartView.innerHTML = html;
+            cartTotalElement.textContent = `₹${total.toFixed(2)}`;
+            return total;
+        }
+
+
+        /**
+         * Filters products based on search input and category selection.
+         */
+        function filterProducts() {
+            const searchText = document.getElementById('search-input').value.toLowerCase();
+            const category = document.getElementById('category-filter').value;
+
+            const filteredProducts = products.filter(product => {
+                const matchesSearch = product.name.toLowerCase().includes(searchText);
+                const matchesCategory = category === 'All' || product.category === category;
+                return matchesSearch && matchesCategory;
+            });
+
+            renderProducts(filteredProducts);
+        }
+
+        /**
+         * Adds a product to the cart and updates the counter.
+         * @param {number} productId - The ID of the product to add.
+         */
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (product) {
+                const existingItem = cart.find(item => item.id === productId);
+                if (existingItem) {
+                    existingItem.quantity++;
+                } else {
+                    cart.push({ ...product, quantity: 1 });
+                }
+                updateCartCounter();
+                showTemporaryMessage(`${product.name} added to cart!`);
+
+                // If the user is currently viewing the cart, refresh it
+                if (currentPage === 'cart') {
+                    renderCart();
+                }
+            }
+        }
+
+        /**
+         * Increases the quantity of an item in the cart.
+         */
+        function increaseQuantity(productId) {
+            const item = cart.find(i => i.id === productId);
+            if (item) {
+                item.quantity++;
+                renderCart();
+                updateCartCounter();
+            }
+        }
+
+        /**
+         * Decreases the quantity of an item in the cart, removing it if quantity hits 0.
+         */
+        function decreaseQuantity(productId) {
+            const itemIndex = cart.findIndex(i => i.id === productId);
+            if (itemIndex > -1) {
+                if (cart[itemIndex].quantity > 1) {
+                    cart[itemIndex].quantity--;
+                } else {
+                    // Remove if quantity drops to 1 (before decrement)
+                    cart.splice(itemIndex, 1);
+                }
+                renderCart();
+                updateCartCounter();
+            }
+        }
+
+        /**
+         * Removes an item completely from the cart.
+         */
+        function removeItem(productId) {
+            cart = cart.filter(item => item.id !== productId);
+            renderCart();
+            updateCartCounter();
+        }
+
+        /**
+         * Updates the cart counter display in the header.
+         */
+        function updateCartCounter() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            document.getElementById('cart-counter').textContent = totalItems;
+        }
+
+        /**
+         * Displays a temporary notification message.
+         */
+        function showTemporaryMessage(message, bgColor = 'bg-gray-800') {
+            const msgBox = document.getElementById('message-box');
+            
+            // Reset background for fresh message
+            msgBox.className = `fixed bottom-4 right-4 text-white p-3 rounded-xl shadow-lg opacity-0 transition-opacity duration-300 pointer-events-none ${bgColor}`;
+            
+            msgBox.textContent = message;
+            msgBox.style.opacity = '1';
+            msgBox.style.pointerEvents = 'auto';
+
+            setTimeout(() => {
+                msgBox.style.opacity = '0';
+                msgBox.style.pointerEvents = 'none';
+            }, 2500);
+        }
+
+        /**
+         * Generates the cart list message and opens WhatsApp share link.
+         * The shopWhatsAppNumber is used as the recipient for the order.
+         */
+        function sendCartToWhatsApp() {
+            if (cart.length === 0) {
+                showTemporaryMessage('Cannot share an empty cart.', 'bg-red-500');
+                return;
+            }
+
+            // 1. Build the message content
+            let message = "🛒 *Namma Kadai - Shopping List* 🧺\n\n";
+            message += "--- Items ---\n";
+            
+            let total = 0;
+
+            cart.forEach(item => {
+                const itemTotal = item.price * item.quantity;
+                total += itemTotal;
+                // Example format: 2x Ponni Rice (5 kg) - ₹1300.00
+                message += `*${item.quantity}x* ${item.name} (${item.unit}) - ₹${itemTotal.toFixed(2)}\n`;
+            });
+
+            message += "\n------------------\n";
+            message += `*Total Amount:* ₹${total.toFixed(2)}\n`;
+            message += "\n_Order via Namma Kadai App_";
+
+
+            // 2. Encode the message for URL
+            const encodedMessage = encodeURIComponent(message);
+
+            // 3. Open WhatsApp link with the specific number
+            // Using +91 as the assumed country code for the Tamil-themed shop
+            const whatsappUrl = `https://wa.me/${shopWhatsAppNumber}?text=${encodedMessage}`;
+            
+            window.open(whatsappUrl, '_blank');
+            
+            showTemporaryMessage('Cart link generated! Opening WhatsApp...');
+        }
+
+        // Initial render on load
+        window.onload = function() {
+            filterProducts();
+            // Ensure the non-product views are hidden initially
+            document.getElementById('cart-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.add('hidden');
+        };
+
+        // Make functions global for access from inline HTML attributes
+        window.toggleView = toggleView;
+        window.filterProducts = filterProducts;
+        window.addToCart = addToCart;
+        window.increaseQuantity = increaseQuantity;
+        window.decreaseQuantity = decreaseQuantity;
+        window.removeItem = removeItem;
+        window.sendCartToWhatsApp = sendCartToWhatsApp;
+        window.toggleAdminPanel = toggleAdminPanel;
+        window.toggleAdminLogin = toggleAdminLogin;
+        window.handleAdminLogin = handleAdminLogin;
+        window.editProduct = editProduct;
+        window.deleteProduct = deleteProduct;
+    </script>
+</body>
+</html>
